@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RackFlow AI — Intelligent Warehouse Rack Management System</title>
+<meta name="description" content="RackFlow AI is an intelligent warehouse rack management system: interactive rack map, AI slot optimizer, inventory search, alerts and a conversational warehouse assistant. Built by Arslan Yousaf.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗄️</text></svg>">
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4v16M20 4v16M4 8h16M4 13h16M4 18h16"/></svg>
+      </div>
+      <div>
+        <strong>RackFlow AI</strong>
+        <span>Warehouse Intelligence</span>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Primary">
+      <button class="nav-item active" data-view="dashboard"><span class="nav-ico">▦</span> Dashboard</button>
+      <button class="nav-item" data-view="rackmap"><span class="nav-ico">🗄</span> Rack Map</button>
+      <button class="nav-item" data-view="inventory"><span class="nav-ico">☰</span> Inventory</button>
+      <button class="nav-item" data-view="optimizer"><span class="nav-ico">✦</span> AI Slot Optimizer</button>
+      <button class="nav-item" data-view="assistant"><span class="nav-ico">💬</span> Ask RackFlow AI</button>
+      <button class="nav-item" data-view="alerts"><span class="nav-ico">⚠</span> Alerts <span class="nav-badge" id="alertBadge">0</span></button>
+    </nav>
+
+    <div class="side-card">
+      <p class="side-card-title">Demo workspace</p>
+      <p>Seeded sample warehouse data for demonstration. No live WMS is connected.</p>
+      <span class="demo-pill">● DEMO DATA</span>
+    </div>
+
+    <div class="side-user">
+      <div class="avatar">AY</div>
+      <div><strong>Arslan Yousaf</strong><span>Warehouse Admin</span></div>
+    </div>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
+      <div class="topbar-title">
+        <h1 id="viewTitle">Operations Dashboard</h1>
+        <p id="viewSubtitle">Lahore Fulfilment Centre · Zones A–D · Live demo snapshot</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="global-search">
+          <span>⌕</span>
+          <input id="globalSearch" type="search" placeholder="Search SKU or product…" aria-label="Search SKU or product">
+        </div>
+        <button class="btn btn-ghost" id="reportBtn">⬇ Report</button>
+        <button class="btn btn-primary" id="quickAddBtn">+ Add Stock</button>
+      </div>
+    </header>
+
+    <!-- ===== Dashboard ===== -->
+    <section class="view active" id="view-dashboard">
+      <div class="hero-band">
+        <div>
+          <h2>Every carton, in the right rack.</h2>
+          <p>RackFlow AI watches occupancy, weight limits, expiry and pick velocity across 128 rack locations — and recommends exactly where incoming stock should go.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-light" data-goto="optimizer">✦ Optimize a placement</button>
+          <button class="btn btn-outline-light" data-goto="assistant">💬 Ask RackFlow AI</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Occupancy by zone</h3><span class="muted">% of carton capacity used</span></div>
+          <canvas id="zoneChart" height="220" aria-label="Occupancy by zone chart"></canvas>
+          <div class="zone-legend" id="zoneLegend"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Location health</h3><span class="muted">128 rack locations</span></div>
+          <div class="donut-wrap">
+            <canvas id="healthDonut" width="190" height="190" aria-label="Location health chart"></canvas>
+            <ul class="health-list" id="healthList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Recent stock movements</h3><button class="link-btn" data-goto="inventory">View inventory →</button></div>
+          <ul class="movement-list" id="movementList"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Needs attention</h3><button class="link-btn" data-goto="alerts">All alerts →</button></div>
+          <ul class="mini-alerts" id="miniAlerts"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Rack Map ===== -->
+    <section class="view" id="view-rackmap">
+      <div class="card">
+        <div class="card-head wrap">
+          <div><h3>Interactive rack map</h3><p class="muted">Click any location cell to inspect contents, capacity and FIFO status.</p></div>
+          <div class="zone-tabs" id="zoneTabs" role="tablist"></div>
+        </div>
+        <div class="map-legend">
+          <span><i class="sw empty"></i>Empty</span>
+          <span><i class="sw partial"></i>Partial</span>
+          <span><i class="sw full"></i>Full</span>
+          <span><i class="sw overloaded"></i>Overloaded</span>
+          <span><i class="sw blocked"></i>Blocked</span>
+        </div>
+        <div class="rack-map" id="rackMap"></div>
+      </div>
+
+      <div class="card detail-card" id="locationDetail">
+        <p class="muted">Select a rack location above to see its contents and capacity.</p>
+      </div>
+    </section>
+
+    <!-- ===== Inventory ===== -->
+    <section class="view" id="view-inventory">
+      <div class="card">
+        <div class="card-head wrap">
+          <div><h3>Inventory by location</h3><p class="muted" id="inventoryCount"></p></div>
+          <div class="filters">
+            <input id="invSearch" type="search" placeholder="Search SKU / product…" aria-label="Search inventory">
+            <select id="invZone" aria-label="Filter by zone">
+              <option value="">All zones</option><option>A</option><option>B</option><option>C</option><option>D</option>
+            </select>
+            <select id="invStatus" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="ok">OK</option><option value="low">Low stock</option>
+              <option value="expiring">Expiring soon</option><option value="overloaded">Overloaded</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="inv-table">
+            <thead><tr>
+              <th>Location</th><th>SKU</th><th>Product</th><th>Cartons</th><th>Weight</th>
+              <th>Velocity</th><th>Expiry</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="stockFormCard">
+        <div class="card-head"><h3>Add / move stock</h3><span class="muted">Capacity, weight and handling rules are validated before anything moves.</span></div>
+        <form id="stockForm" novalidate>
+          <div class="form-grid">
+            <label>Action
+              <select id="sfAction"><option value="add">Add new stock</option><option value="move">Move existing stock</option></select>
+            </label>
+            <label id="sfSourceWrap" hidden>From location
+              <select id="sfSource"></select>
+            </label>
+            <label id="sfSkuWrap">SKU
+              <input id="sfSku" type="text" placeholder="e.g. SKU-1042" autocomplete="off">
+            </label>
+            <label id="sfProductWrap">Product name
+              <input id="sfProduct" type="text" placeholder="e.g. Wireless Earbuds" autocomplete="off">
+            </label>
+            <label>Cartons
+              <input id="sfCartons" type="number" min="1" value="20">
+            </label>
+            <label>Weight per carton (kg)
+              <input id="sfWeight" type="number" min="0.1" step="0.1" value="4">
+            </label>
+            <label>Target location
+              <select id="sfTarget"></select>
+            </label>
+            <label class="check-label"><input id="sfFragile" type="checkbox"> Fragile goods</label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Validate &amp; place stock</button>
+            <button type="button" class="btn btn-ghost" id="sfSuggest">✦ Suggest best location</button>
+          </div>
+          <p class="form-feedback" id="sfFeedback" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== Optimizer ===== -->
+    <section class="view" id="view-optimizer">
+      <div class="grid-opt">
+        <div class="card">
+          <div class="card-head"><h3>AI Slot Optimizer</h3><span class="muted">Slotting rules engine</span></div>
+          <p class="muted">Tell RackFlow what is arriving. It scores every available location on space, weight, handling safety, pick velocity and FIFO — then explains its recommendation.</p>
+          <form id="optForm" novalidate>
+            <div class="form-grid one">
+              <label>SKU <input id="optSku" type="text" value="SKU-1042" autocomplete="off"></label>
+              <label>Product <input id="optProduct" type="text" value="Wireless Earbuds (fragile)" autocomplete="off"></label>
+              <div class="form-row">
+                <label>Cartons <input id="optCartons" type="number" min="1" value="40"></label>
+                <label>Weight / carton (kg) <input id="optWeight" type="number" min="0.1" step="0.1" value="3.5"></label>
+              </div>
+              <div class="form-row">
+                <label>Pick velocity
+                  <select id="optVelocity">
+                    <option value="A" selected>A — fast mover</option>
+                    <option value="B">B — medium</option>
+                    <option value="C">C — slow / bulk</option>
+                  </select>
+                </label>
+                <label>Expiry (days, optional) <input id="optExpiry" type="number" min="0" placeholder="e.g. 45"></label>
+              </div>
+              <label class="check-label"><input id="optFragile" type="checkbox" checked> Fragile — needs protected level</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">✦ Find best rack location</button>
+          </form>
+          <div class="rules-box">
+            <h4>Slotting rules applied</h4>
+            <ul>
+              <li><strong>Golden zone:</strong> A-velocity SKUs go to levels 2–3 near dispatch.</li>
+              <li><strong>Heavy low:</strong> cartons over 15 kg never go above level 2.</li>
+              <li><strong>Fragile protected:</strong> fragile goods avoid the top level and overloaded bays.</li>
+              <li><strong>FIFO:</strong> short-expiry stock stays at pick-face levels for first-out rotation.</li>
+              <li><strong>Hard limits:</strong> carton capacity and rack weight rating are never exceeded.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card" id="optResultsCard">
+          <div class="card-head"><h3>Recommendation</h3><span class="muted" id="optMeta">Run the optimizer to see scored locations.</span></div>
+          <div id="optResults"><p class="muted">Your top locations, scores and reasoning will appear here.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Assistant ===== -->
+    <section class="view" id="view-assistant">
+      <div class="card chat-card">
+        <div class="card-head">
+          <div><h3>Ask RackFlow AI</h3><p class="muted">Ask about SKU locations, placements, low stock, overloads or expiry — in plain words.</p></div>
+          <span class="demo-pill">LOCAL ENGINE · DEMO</span>
+        </div>
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chat-suggestions" id="chatSuggestions">
+          <button>Where is SKU-1042?</button>
+          <button>Where should I place 40 fragile cartons of SKU-1042?</button>
+          <button>Which racks are overloaded?</button>
+          <button>What is low on stock?</button>
+          <button>What expires soon?</button>
+        </div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" type="text" placeholder="Ask RackFlow AI… e.g. Where should I place 40 fragile cartons of SKU-1042?" autocomplete="off" aria-label="Ask RackFlow AI">
+          <button class="btn btn-primary" type="submit" id="chatSend">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== Alerts ===== -->
+    <section class="view" id="view-alerts">
+      <div class="card">
+        <div class="card-head wrap">
+          <div><h3>Operational alerts</h3><p class="muted">Generated from live demo inventory state — fix an issue and the alert clears.</p></div>
+          <button class="btn btn-ghost" id="copyReportBtn">⧉ Copy summary</button>
+        </div>
+        <div id="alertsList"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p><strong>RackFlow AI</strong> — Intelligent Warehouse Rack Management System · Built by <strong>Arslan Yousaf</strong>, BS Artificial Intelligence.</p>
+      <p class="muted">Portfolio demo with seeded sample data. The assistant and optimizer run on a transparent local rules engine behind a clean interface, ready to connect to an LLM API, barcode/QR scanning and a real WMS. No live warehouse data is used.</p>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
